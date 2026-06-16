@@ -32,6 +32,8 @@ conda create -n shumi-env \
   "samtools>=1.16" seqkit pbsim3 pbccs
 
 conda activate shumi-env
+git clone git@github.com:niaid/shumi.git
+cd shumi
 python -m pip install --no-deps -e .
 shumi --version
 ```
