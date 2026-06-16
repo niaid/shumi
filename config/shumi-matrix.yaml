@@ -10,7 +10,6 @@ umi:
   mode: 2umi  # "umi" or "2umi"
   n_templates: 500
   umi_tag: GGCCACGTACGTACGTNNNNNNNNAAGCGCTTAAGCGCTT
-#  fp: AATTGGCCAAGGTTCC
   second_umi_tag: GCATGCATNNNNNNNNGCATTAGC
   tag_mutation_kappa: 2.0
   ss_tag_mutation_matrix: mutmodels/custom.json
