@@ -1,0 +1,25 @@
+global:
+  threads: 4
+  run_id: shumi-homotrimer
+
+populate:
+#  input_seq: sequences/sars-cov-2-spike-amplicon.fasta
+  input_pop: sequences/sars-cov-2-spike-amplicon.fasta
+  clonal: True
+
+umi:
+  mode: umi  # "umi" or "2umi"
+  n_templates: 500
+  umi_tag: GGCCACGTACGTACGT[(N)3Y(N)3Y(N)3]AAGCGCTTAARYCGCTT
+  fp: AATTGGCCAAGGTTCC
+
+pcr:
+  cycles: 10
+  no_orientation_shuffle: True
+
+pbccs:
+  reads: 1000
+
+ont:
+  reads: 1000
+

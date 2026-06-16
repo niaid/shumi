@@ -1,116 +1,336 @@
-<h1 align="center">shUMI</h1>
+<h2>shUMI: simulating high-throughput UMI-based single-genome sequencing datasets</h2>
 
-_shUMI_ – <b>S</b>imulating <b>H</b>igh-throughput <b>UMI</b>-based single-genome amplification and sequencing data.
+<p align="center">
+  <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
+</p>
 
-![image SHUMI](./shumi.png)
+<p align="center">
+  <img src="./shumi.png" alt="shUMI logo" width="720">
+</p>
 
-shUMI generates sequencing data (raw PacBio CCS) from simulated high-throughput single-genome amplification and sequencing (HT-SGS) experiments. It allows for simulated experiments on arbitrary virus populations and detailed control of sample and library preparation variables, including cDNA copies loaded into PCR, reverse transcription (RT) and PCR error rates, PCR cycle count, RT and PCR recombination rates, sequencing movie time, and number of acquired sequencing reads.
+_shUMI_ simulates high-throughput UMI-tagged molecule amplification and sequencing experiments from source genomes, through molecular tagging and amplification, to raw sequencing reads.
 
-# Requirements
+The current implementation models a staged assay workflow:
 
-- [python](https://www.python.org/downloads/) 3.10 or newer
-- [pbsim3](https://github.com/yukiteruono/pbsim3)
-- [pbccs](https://ccs.how) (not needed for generating subreads only)
+1. Input molecule population generation or loading
+2. Single- or double-UMI tagging, with transcription errors, indels, and recombination
+3. PCR amplification with stocastic copying (efficiency), substitutions, indels, recombination
+4. Sequencing by PacBio CCS, ONT, or a lightweight generic read simulator
+
+The recommended entry point is a YAML configuration file with the `shumi full` command. Each stage can also be run directly as a subcommand for modular workflows.
+
+## Installation
+
+For a conda-based install with compatible compiled dependencies, the following installation commands will configure a new environment and install shUMI:
+
+```bash
+conda create -n shumi-env \
+  -c conda-forge -c bioconda \
+  --strict-channel-priority \
+  python=3.10 pip \
+  biopython h5py matplotlib numpy scipy pysam pyyaml tqdm \
+  "samtools>=1.16" seqkit pbsim3 pbccs
+
+conda activate shumi-env
+python -m pip install --no-deps -e .
+shumi --version
+```
+
+For manual installation, just make sure the following requirements are available on `PATH`, and then install shUMI via pip.
+
+### Requirements
+
+- [Python](https://www.python.org/downloads/) 3.10 or newer
+- Python packages listed in `pyproject.toml`
+- [pbsim3](https://github.com/yukiteruono/pbsim3), providing a `pbsim` executable and model files
+- [samtools](http://www.htslib.org) (≥1.16)
 - [seqkit](https://github.com/shenwei356/seqkit)
-- [samtools](http://www.htslib.org)
+- PacBio [pbccs](https://ccs.how)
 
 
-# Installation
+## Quick Start
 
-Install `shumi` as a Python package to easily use on the command line.
-
-```
-pip install .  # Installs necessary Python packages
-shumi -v  # Verify installation was successful by printing version
-```
-
-# Usage
-
-```
-shumi [--input-seq path | --input-pop path | --random L] <--ncdna n> <--rtp ACGTN...> <--reads m> [-h] [options]
-```
-
-**Required arguments**: 
-- A virus population specification via `--input-seq`, `--input-pop`, or `--random` (see below for more details)
-- `--ncdna n` (number of cDNA loaded into PCR)
-- `--rtp [ACTGN...]` (RT-UMI primer sequence)
-- `--reads m` (number of CCS reads to generate)
-
-**Virus population specification**:
-
-SHUMI supports virus population definition via three routes: an input sequence (via `--input-seq`), an input population (via `--input-pop`), or a random sequence with a defined length (via `--random L`). One of these flags must be provided to describe the source RNA sequences used in the simulated experiment.
-
-Importantly, in all cases, the "population" being described is a collection of _amplicon_ sequences – i.e., the haplotypes that exist within the target amplicon region (between the PCR forward primer and the RT-UMI primer), not the entire virus genome. See example files in `seqs/`.
-
-- Use `--input-seq path` to provide a single sequence in FASTA format. Use in conjuction with `--clonal` to simulate a clonal RNA population or use in conjunction with `--dirichlet [alpha]` and `--nhaps [h]` to simulate a population with diversity following a Dirichlet distribution with `alpha` concentration parameter and `h` total haplotypes.
-- Use `--input-pop path` to provide a reference population in FASTA format. _The sequences must be aligned_. During RT, sequences will be uniformly randomly sampled from the file, so the relative abundance of haplotypes can be controlled by repetitively including the same sequences in concordance to their desired abundance (e.g., provide 9x haplotype A and 1x haplotype B to simulate a population of 90% A and 10% B). `--input-pop` is not compatible with `--dirichlet`, `--nhaps`, or `--clonal`.
-- Use `--random L` to generate a random sequence of length `L` to use for simulations. Can be used in conjuction to `--clonal`, `--dirichlet`, and `--nhaps` analogously to `--input-seq`.
-
-**Primary options**:
-
-- Use `--ncdna [n]` to specify the number of first-copy cDNA loaded into PCR.
-- The RT-UMI primer scheme can be provided via `--rtp [ACGTN...]`. When generating first-copy cDNA with UMI sequences, N's will be replaced by random bases.
-- Use `--reads [m]` to specify the number of final CCS reads.
-- Use `--cycles [k]` to specify the number of PCR cycles (default: 30).
-- Use `--pcr-efficiency [q]` to specify PCR efficiency. `q` is the probability that a molecule is copied during a given cycle.
-- Use `--error-rate-rt/--error-rate-pcr` to specify the per-base error rate when copying molecules during RT/PCR (defaults: 1 x 10⁻⁴ for RT, 2.6 x 10⁻⁵ for PCR).
-- Use `--recomb-rate-rt/--recomb-rate-pcr` to specify the per-copy recombination rate when copying molecules during RT/PCR (defaults: 0.0 for RT, 0.0001 for PCR).
-
-**Configuration files**:
-
-Command line arguments can be combined and provided a configuration file in YAML format via the `--config` flag. If an argument is included in both the configuration file and on the command line, command line arguments will override the contents of the configuration file. See [sars2spike_B_2R.yaml](config/sars2spike_B_2R.yaml) for an example configuration file.
-
-
-
-**Examples**:
-
-Generate 1000 reads from a HT-SGS experiment on a clonal SARS-CoV-2 spike population, loading 50 cDNA into PCR:
+Run a complete configured simulation:
 
 ```bash
-shumi --input-seq seqs/sars-cov-2-spike-amplicon.fasta \
+shumi full \
+  --config config/shumi-minimal.yaml \
+  --run-id example \
+  --out-dir shumi_out
+```
+
+Inspect available commands:
+
+```bash
+shumi --help
+shumi full --help
+shumi populate --help
+shumi umi --help
+shumi pcr --help
+shumi pbccs --help
+shumi ont --help
+shumi genericseq --help
+```
+
+A complete reference of options available in each subcommand is included at `config/shumi-reference.yaml`.
+
+
+## Command Overview
+
+`shumi full`
+: Run the end-to-end workflow: population generation/loading, UMI tagging and transcription, PCR, sequencing, visualizations, and template summary exports.
+
+`shumi populate`
+: Create or load an input molecule population from a single sequence, an aligned population FASTA, or a random sequence.
+
+`shumi umi`
+: Attach one or two UMI tags to input molecules. The default mode is `umi`; use `--mode 2umi` with `--second-umi-tag` for a second UMI-tagging stage.
+
+`shumi pcr`
+: Amplify templates while modeling amplification efficiency, substitution errors, insertions, deletions, recombination, molecule sampling, and optional orientation shuffling.
+
+`shumi pbccs`
+: Simulate PacBio CCS reads from PCR molecules using PBSIM, samtools, ccs, and seqkit.
+
+`shumi ont`
+: Simulate ONT reads from PCR molecules using PBSIM and seqkit.
+
+`shumi genericseq`
+: Generate simple substitution-only FASTQ/FASTA reads from PCR molecules.
+
+## Input Populations
+
+The simulated population represents the assayed amplicon region, not the entire genome sequence. Population inputs are configured in the `populate` section:
+
+- `input_seq`: a FASTA file containing one base sequence. Use with `clonal: true` for one haplotype, or with `dirichlet` and `nhaps` for a diversified population.
+- `input_pop`: a FASTA file containing an existing population or alignment. Relative abundances are inferred from `size=N` annotations when present, or by counting duplicate sequences otherwise.
+- `random`: generate a random sequence of the requested length.
+
+Input FASTA sequences are normalized to DNA alphabet at the input boundary:
+`U` is converted to `T`, and ambiguity codes are rejected for molecule input
+except for alignment gaps in `input_pop`.
+
+## UMI Tag Schemas
+
+UMI tag schemas support standard bases, IUPAC ambiguity symbols, grouped
+homopolymers such as `(N)3`, and explicit UMI blocks in square brackets. The
+bracketed region defines the UMI sequence that is tracked as the molecule tag.
+IUPAC ambiguous bases outside the brackets are treated as degenerate primer
+bases: they are sampled independently when the primer is attached, but they are
+not included in the UMI identity.
+
+Use ambiguous symbols inside brackets when those positions are part of the UMI:
+
+```yaml
+umi:
+  mode: umi
+  umi_tag: GGCCACGTACGTACGT[NNNNNNNN]AAGCGCTTAAGCGCTT
+  fp: AATTGGCCAAGGTTCC
+```
+
+Keep ambiguous primer bases outside the brackets when they are part of the
+primer itself:
+
+```yaml
+umi:
+  mode: 2umi
+  umi_tag: GTTTGGCACCTCGATGTCG[NNNYRNNNYRNNNYRNNN]GATCTCGGTGGTCGCCGTATCATT
+  second_umi_tag: CAAGCAGAAGACGGCATACGAGAT[NNNYRNNNYRNNNYRNNN]AGRGTTYGATYMTGGCTCAG
+```
+
+Two-UMI mode uses a first tag and a second tag:
+
+```yaml
+umi:
+  mode: 2umi
+  umi_tag: CAGGTACCTTTAAGACCAATGAC[NNNNNNNN]GTATAGTATAGTGAGTCGTCGGACGGAGCGG
+  second_umi_tag: GATCTACACTCTTTCCCTACACGAC[NNNNNNNN]TAGGCATCTCCTATGGCAGGAAGAAG
+```
+
+First-tag error parameters use the `tag_*` prefix. Second-tag error parameters
+use the `ss_tag_*` prefix:
+
+```yaml
+umi:
+  tag_error_rate: 1.0e-4
+  tag_recomb_rate: 0.0
+  ss_tag_error_rate: 4.95e-6
+  ss_tag_recomb_rate: 0.0
+```
+
+## Configuration Files
+
+Config files are YAML documents with sections matching pipeline stages.
+
+```yaml
+global:
+  seed: 271828
+  threads: 4
+  out_dir: shumi_out
+  run_id: demo
+
+populate:
+  input_seq: sequences/sars-cov-2-spike-amplicon.fasta
+  clonal: true
+
+umi:
+  mode: umi
+  n_templates: 500
+  umi_tag: GGCCACGTACGTACGT[NNNNNNNN]AAGCGCTTAAGCGCTT
+  fp: AATTGGCCAAGGTTCC
+
+pcr:
+  cycles: 12
+  sampled_molecules: 1000
+  copy_prob: 0.95
+  error_rate: 4.40e-5
+  del_rate: 5.0e-6
+  ins_rate: 5.0e-6
+  recomb_rate: 1.0e-3
+  max_molecules: 1000000
+
+genericseq:
+  reads: 1000
+  error_rate: 0.01
+```
+
+Output-path interpolation is supported for string fields:
+
+```yaml
+pcr:
+  input_templates: "{umi.output_templates}"
+  output_molecules: "{out_dir}/{run_id}.pcr_molecules.fasta"
+
+genericseq:
+  input_molecules: "{pcr.output_molecules}"
+  output_fastq: "{out_dir}/{run_id}.genericseq.fastq.gz"
+```
+
+## Stage Examples
+
+Generate a clonal input molecule population:
+
+```bash
+shumi populate \
+  --input-seq sequences/sars-cov-2-spike-amplicon.fasta \
   --clonal \
-  --ncdna 50 \
-  --rtp TTGTTCGCGCTACTGCAACGNNNNNNNNATAATTCAGGAGGCCACGCGGG \
-  --fp GCATGCAAATTACATATTTTGGAGGAATAC \
-  --reads 1000 
+  --output shumi_out/demo.molecules.fasta \
+  --output-abundances shumi_out/demo.abundances.tsv
 ```
 
-Generate 100,000 reads from a HT-SGS experiment on a low-diversity SARS-CoV-2 S-E-M population, loading 1000 cDNA into PCR:
+Generate UMI-tagged templates:
 
 ```bash
-shumi --input-seq seqs/sars-cov-2-sem-amplicon.fasta \
-  --dirichlet 0.05 --nhaps 10 \
-  --ncdna 1000 \
-  --rtp AGATGAAGAGCAACCAATGGAGANNNNNNNNATAATTCAGGAGGCCACGCGGGTATAGTGAGTCGTCGGACGGAGCGG \
-  --fp TTCGCATGGTGGACAGCCTTTGTT \
-  --reads 100000 
+shumi umi \
+  --input-molecules shumi_out/demo.molecules.fasta \
+  --abundances shumi_out/demo.abundances.tsv \
+  --umi-tag 'GGCCACGTACGTACGT[NNNNNNNN]AAGCGCTTAAGCGCTT' \
+  --fp AATTGGCCAAGGTTCC \
+  --n-templates 100 \
+  --output-templates shumi_out/demo.templates.fasta
 ```
 
+Run PCR and sample output molecules:
 
-# Outputs
+```bash
+shumi pcr \
+  --input-templates shumi_out/demo.templates.fasta \
+  --output-molecules shumi_out/demo.pcr_molecules.fasta \
+  --cycles 6 \
+  --copy-prob 0.95 \
+  --sampled-molecules 2000
+```
 
-The following outputs are always produced:
-- Underlying RNA sequences: `[output folder]/[run name]-rna.fasta`
-- First-copy cDNA sequences: `[output folder]/[run name]-fccdna.fasta`
-- Sampled PCR-amplified DNA sequences:  `[output folder]/[run name]-pcrdna.fasta`
-- Simulated subreads: `[output folder]/[run name].subreads.bam`
-- Simulated CCS reads: `[output folder]/[run name].ccs.fastq.gz`
-- Histograms of sampled molecules per UMI family: `[output folder]/[run name]-samples.png`
+Generate generic sequencing reads:
 
+```bash
+shumi genericseq \
+  --input-molecules shumi_out/demo.pcr_molecules.fasta \
+  --output-fastq shumi_out/demo.genericseq.fastq.gz \
+  --reads 100 \
+  --error-rate 0.01
+```
 
-# Additional options
+Generate PacBio CCS reads:
 
-Run `shumi -h` for a full list of available options.
+```bash
+shumi pbccs \
+  --input-molecules shumi_out/demo.pcr_molecules.fasta \
+  --output-fastq shumi_out/demo.ccs.fastq.gz \
+  --reads 1000 \
+  --movie-time 24 \
+  --overhead 1.5
+```
 
-# Citation
+`pbccs` samples input molecules without replacement before running the PacBio
+simulation, so `reads * overhead` must not exceed the number of available input
+molecules.
 
-Citation TBA.
+Generate ONT reads:
 
-## Notes
+```bash
+shumi ont \
+  --input-molecules shumi_out/demo.pcr_molecules.fasta \
+  --output-fastq shumi_out/demo.ont.fastq.gz \
+  --reads 1000 \
+  --model QSHMM-ONT-HQ.model \
+  --mean-accuracy 0.92
+```
 
-- Use `--rng [digits]` to generate a fully reproducible run.
-- Primer sequences can contain ambiguous bases according to standard IUPAC codes. Nucleotides are randomly sampled from the degenerate bases when primers are first attached to a molecule. 
-- Use `--threads [t]` to control the maximum allowed number of threads. SHUMI is parallelized at most steps.
-- UMI schemes which cannot be written as equimolar random bases (i.e., runs of N's) can be provided via a file of allowed UMI sequences via the `--umis [path]` argument.
-- Because we cannot know which simulated ZMWs will produce data sufficient for CCS generation before generating CCS, the simulator samples extra molecules for sequencing before generating CCS with `ccs`. The factor used when producing subreads can be provided with `--overhead [u]` and by default is 1.5. In some cases, this factor may need to be increased in order to produce the required number of reads requested with `--reads [m]`.
-- The `ccs` command is not available for non-Linux systems. Users running SHUMI on non-Linux systems will see warnings that CCS generation is skipped; however, subreads will still be produced and these data can be transferred to a Linux system to generate CCS via `ccs`, if desired.
+## Outputs
+
+Output names depend on `out_dir`, `run_id`, and any explicit paths in the config
+or command line. A full run typically produces:
+
+- input molecule population FASTA and abundance TSV
+- UMI-tagged template FASTA and mutation TSV
+- optional two-UMI template FASTA and mutation TSV
+- sampled post-PCR molecule FASTA
+- optional PCR history HDF5 file
+- sequencing FASTQ/FASTA outputs for enabled sequencing stages
+- sequencing read-to-molecule mapping files
+- PCR and sequencing summary visualizations
+- a template summary CSV with PCR and read representation
+
+PCR molecule names include lineage metadata:
+
+```text
+mol_1_template=<template_id>_copies=<n>_muts=<n>_recomb=<bool>_revcomp=<bool>
+```
+
+PCR history HDF5 files store enough structure to reconstruct sampled PCR
+molecules and inspect their lineages:
+
+```text
+pcr_history.h5
+  templates/
+    ids
+    sequences
+
+  molecules/
+    mol_<n>/
+      attrs: parent_template_id, copy_count, total_mutations
+      segments
+      events/
+        seg_<n>/
+          substitutions
+          deletions
+          insertions
+```
+
+## Reproducibility
+
+Use `--seed` or `global.seed` to make stochastic stages reproducible. Use
+`--threads` or `global.threads` to control multiprocessing where supported.
+
+## Testing
+
+Run the test suite with:
+
+```bash
+python -m pytest
+```
+
+## Citation
+
+Citation TBD.

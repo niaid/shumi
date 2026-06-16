@@ -1,0 +1,22 @@
+[project]
+name = "shumi"
+dynamic = ["version"]
+dependencies = [
+    "biopython",
+    "h5py",
+    "matplotlib",
+    "numpy",
+    "pysam",
+    "pyyaml",
+    "scipy",
+    "tqdm",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[project.scripts]
+shumi = "shumi.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "shumi.__version__" }

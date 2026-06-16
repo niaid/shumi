@@ -1,0 +1,25 @@
+global:
+  threads: 4
+
+populate:
+#  input_seq: sequences/sars-cov-2-spike-amplicon.fasta
+  input_pop: sequences/sars-cov-2-spike-amplicon.fasta
+  clonal: True
+
+umi:
+  mode: umi  # "umi" or "2umi"
+  n_templates: 500
+  umi_tag: GGCCACGTACGTACGTNNNNNNNNAAGCGCTTAAGCGCTT
+  fp: AATTGGCCAAGGTTCC
+
+pcr:
+  cycles: 30
+  max_molecules: 1000000
+  error_rate: 5e-5
+
+pbccs:
+  reads: 1000
+
+ont:
+  reads: 1000
+

@@ -1,0 +1,55 @@
+global:
+#  seed: 271828
+  threads: 4
+  out_dir: projects
+  run_id: shumi-1cdna
+
+populate:
+#  output: "{out_dir}/{global.run_id}_rna.fasta"
+#  nhaps: 1
+#  alpha: 0.5
+#  random: 4000
+#  dirichlet: 0.01
+  input_pop: sequences/rrna-aln-vhard.fasta
+
+umi:
+  mode: 2umi  # "umi" or "2umi"
+  n_templates: 100
+#  input_molecules: "{populate.output}"     # or external FASTA
+#  output_templates: "{out_dir}/{global.run_id}_templates.fasta"
+  umi_tag: GGCCACGTACGTACGTNNNNNNNNAAGCGCTTAAGCGCTT
+  second_umi_tag: AAATTTNNNNNNNNGCCGGC
+  tag_error_rate: 1.0e-4
+  ss_tag_error_rate: 1.0e-5
+
+pcr:
+#  input_templates: "{umi.output_templates}"
+#  output_molecules: "{out_dir}/pcr_molecules.fasta.gz"
+  cycles: 20
+  error_rate: 1.0e-5
+  del_rate: 5.0e-6
+  ins_rate: 5.0e-6
+  mutation_kappa: 2.0
+  recomb_rate: 1.0e-3
+  del_a: 1.0
+  del_b: 1.0
+  del_max_len: 500
+  ins_a: 1.0
+  ins_b: 1.0
+  ins_max_len: 500
+  copy_prob: 0.8
+  max_molecules: 100000
+  chunk_size: 10000
+
+
+pbccs:
+  output_fastq: "{out_dir}/{global.run_id}.ccs.fastq.gz"
+  reads: 10000
+  movie_time: 24.0
+  overhead: 1.5
+
+ont:
+  output_fastq: "{out_dir}/{global.run_id}.ont.fastq.gz"
+  reads: 10000
+  model: "QSHMM-ONT-HQ.model"
+  mean_accuracy: 0.92

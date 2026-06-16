@@ -1,0 +1,54 @@
+global:
+  seed: 271828
+  threads: 4
+  out_dir: projects
+  run_id: large-msa
+
+populate:
+#  output: "{out_dir}/{global.run_id}_rna.fasta"
+#  nhaps: 1
+  input_seq: sequences/sars-cov-2-spike-amplicon.fasta
+  clonal: True
+#  dirichlet: 0.01
+#  input_pop: sequences/rrna-aln-vhard.fasta
+
+umi:
+  mode: umi  # "umi" or "2umi"
+  n_templates: 500
+#  input_molecules: "{populate.output}"     # or external FASTA
+#  output_templates: "{out_dir}/{global.run_id}_templates.fasta"
+  umi_tag: GGCCACGTACGTACGTNNNNNNNNAAGCGCTTAAGCGCTT
+  fp: AATTGGCCAAGGTTCC
+#  second_umi_tag: AAATTTNNNNNNNNGCCGGC
+#  tag_error_rate: 1.0e-4
+#  tag_mutation_kappa: 2.0
+#  tag_del_rate: 9e-6
+#  tag_ins_rate: 9.1e-6
+
+pcr:
+#  input_templates: "{umi.output_templates}"
+#  output_molecules: "{out_dir}/pcr_molecules.fasta.gz"
+  cycles: 12
+  # Takara Advantage per-base PCR substitution/SNV rate.
+  error_rate: 4.40e-5
+  del_rate: 5.0e-6
+  ins_rate: 5.0e-6
+  mutation_kappa: 2.0
+  recomb_rate: 1.0e-3
+  copy_prob: 0.95
+  max_molecules: 1000000
+  chunk_size: 10000
+  sampled_molecules: 10000
+
+
+pbccs:
+  output_fastq: "{out_dir}/{global.run_id}.ccs.fastq.gz"
+  reads: 100
+  movie_time: 24.0
+  overhead: 1.5
+
+ont:
+  output_fastq: "{out_dir}/{global.run_id}.ont.fastq.gz"
+  reads: 10000
+  model: "QSHMM-ONT-HQ.model"
+  mean_accuracy: 0.92

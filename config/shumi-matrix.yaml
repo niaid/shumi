@@ -1,0 +1,27 @@
+global:
+  threads: 2
+
+populate:
+  random: 4000
+  dirichlet: 0.01
+  nhaps: 4
+
+umi:
+  mode: 2umi  # "umi" or "2umi"
+  n_templates: 500
+  umi_tag: GGCCACGTACGTACGTNNNNNNNNAAGCGCTTAAGCGCTT
+#  fp: AATTGGCCAAGGTTCC
+  second_umi_tag: GCATGCATNNNNNNNNGCATTAGC
+  tag_mutation_kappa: 2.0
+  ss_tag_mutation_matrix: mutmodels/custom.json
+
+pcr:
+  cycles: 10
+  mutation_matrix: mutmodels/custom.json
+
+pbccs:
+  reads: 1000
+
+ont:
+  reads: 1000
+
