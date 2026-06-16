@@ -1,5 +1,5 @@
 global:
-  threads: 4
+  threads: 1
 
 populate:
   input_pop: sequences/sars-cov-2-spike-amplicon.fasta
@@ -16,10 +16,10 @@ pcr:
   no_orientation_shuffle: True
 
 pbccs:
-  reads: 1000
+  reads: 100
 
 ont:
-  reads: 1000
+  reads: 100
 
 genericseq:
-  reads: 1000
+  reads: 100
