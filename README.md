@@ -325,13 +325,6 @@ pcr_history.h5
 Use `--seed` or `global.seed` to make stochastic stages reproducible. Use
 `--threads` or `global.threads` to control multiprocessing where supported.
 
-## Testing
-
-Run the test suite with:
-
-```bash
-python -m pytest
-```
 
 ## Citation
 
