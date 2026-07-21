@@ -7,7 +7,7 @@ from .io.fasta import read_fasta, write_fasta
 from .io.tabular import parse_abundances, write_mutations
 from .models.strands import Strand
 from .models.error_models import TranscriptionErrorModel
-from .libs.seqlib import validate_primer_schema
+from .libs.seqlib import sample_primer, validate_primer_schema
 from typing import List, Tuple, Dict, Any
 import logging
 
@@ -18,6 +18,37 @@ logger = logging.getLogger(__name__)
 
 MODE_UMI = "umi"
 MODE_2UMI = "2umi"
+
+
+def load_umi_whitelist(path: str | Path, primer_schema: str) -> List[str]:
+    """Load and validate one UMI per line for a primer schema.
+
+    Blank lines and lines beginning with ``#`` are ignored.  For schemas with
+    multiple separated variable UMI blocks, write their sequences joined by
+    ``-``, matching the UMI identity reported by shUMI.
+    """
+    whitelist_path = Path(path)
+    try:
+        entries = [
+            line.strip() for line in whitelist_path.read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+    except OSError as exc:
+        raise ValueError(f"Unable to read UMI whitelist: {whitelist_path}") from exc
+
+    if not entries:
+        raise ValueError(f"UMI whitelist is empty: {whitelist_path}")
+
+    for umi in entries:
+        try:
+            sample_primer(primer_schema, umi.split("-"))
+        except ValueError as exc:
+            raise ValueError(
+                f"UMI {umi!r} in whitelist {whitelist_path} is incompatible "
+                f"with primer schema {primer_schema!r}"
+            ) from exc
+
+    return entries
 
 
 def infer_defaults(args: argparse.Namespace | Dict[str, Any]) -> Dict[str, Any]:
@@ -52,6 +83,8 @@ def validate_args(args: argparse.Namespace | Dict[str, Any]) -> Dict[str, Any]:
     if mode == MODE_UMI:
         if arg_dict["second_umi_tag"] is not None:
             raise ValueError("--second-umi-tag is only valid with --mode 2umi")
+        if arg_dict.get("second_umi_whitelist") is not None:
+            raise ValueError("--second-umi-whitelist is only valid with --mode 2umi")
     elif mode == MODE_2UMI:
         if arg_dict["fp"]:
             raise ValueError("--fp is only valid with --mode umi")
@@ -72,6 +105,7 @@ def run_rt(input_seqs: str | Path | List[Strand],
            n_templates: int,
            tag_error_model: TranscriptionErrorModel,
            umi_tag: str,
+           umi_whitelist: List[str] | None = None,
            recombination_rate: float = 0.1,
            seed: int = 0) -> Tuple[List[Strand], Dict[str, List]]:
     if seed:
@@ -129,7 +163,13 @@ def run_rt(input_seqs: str | Path | List[Strand],
             template_sequence = parent_molecule.sequence
 
         # Simulate first UMI-tagging errors on parent/recombined sequence
-        umi, cdna_seq, insertion_segments, mutations = tag_error_model.do_rt_umi(template_sequence, umi_tag)
+        selected_umi = None if umi_whitelist is None else np.random.choice(umi_whitelist)
+        if selected_umi is None:
+            umi, cdna_seq, insertion_segments, mutations = tag_error_model.do_rt_umi(template_sequence, umi_tag)
+        else:
+            umi, cdna_seq, insertion_segments, mutations = tag_error_model.do_rt_umi(
+                template_sequence, umi_tag, umi=selected_umi
+            )
 
         # Resolve simulated insertions to global tracker
         for pos in insertion_segments:
@@ -172,6 +212,7 @@ def run_rt(input_seqs: str | Path | List[Strand],
 def run_sss(input_seqs: str | Path | List[Strand],
             ss_tag_error_model: TranscriptionErrorModel,
             second_umi_tag: str,
+            second_umi_whitelist: List[str] | None = None,
             recombination_rate: float = 0.1,
             seed: int = None):
     if isinstance(input_seqs, str) or isinstance(input_seqs, Path):
@@ -204,7 +245,13 @@ def run_sss(input_seqs: str | Path | List[Strand],
             template_sequence = cdna_strand.sequence
 
         # Simulate second UMI-tagging errors on parent/recombined sequence
-        umi, ssdna_seq, insertion_segments, mutations = ss_tag_error_model.do_sss_umi(template_sequence, second_umi_tag)
+        selected_umi = None if second_umi_whitelist is None else np.random.choice(second_umi_whitelist)
+        if selected_umi is None:
+            umi, ssdna_seq, insertion_segments, mutations = ss_tag_error_model.do_sss_umi(template_sequence, second_umi_tag)
+        else:
+            umi, ssdna_seq, insertion_segments, mutations = ss_tag_error_model.do_sss_umi(
+                template_sequence, second_umi_tag, umi=selected_umi
+            )
         ss_tag_len = len(ssdna_seq) - len(template_sequence)
         insertion_segments = {
             pos + ss_tag_len: bases
@@ -278,12 +325,17 @@ def run_synthesis(config):
                                         insertion_model=tag_insertion_params)
 
     logger.info("Running first UMI tagging...")
+    umi_whitelist = None
+    if config.get('umi_whitelist') is not None:
+        umi_whitelist = load_umi_whitelist(config['umi_whitelist'], config['umi_tag'])
+        logger.info("Sampling first UMIs from %d whitelist entries", len(umi_whitelist))
 
     templates, mutations = run_rt(input_seqs=input_molecules,
                                   abundances=abundances,
                                   n_templates=n_templates,
                                   tag_error_model=tag_model,
                                   umi_tag=config['umi_tag'],
+                                  umi_whitelist=umi_whitelist,
                                   recombination_rate=float(config['tag_recomb_rate']),
                                   seed=seed)
 
@@ -316,9 +368,16 @@ def run_synthesis(config):
                                                insertion_model=ss_tag_insertion_params)
 
         logger.info("Running second UMI tagging...")
+        second_umi_whitelist = None
+        if config.get('second_umi_whitelist') is not None:
+            second_umi_whitelist = load_umi_whitelist(
+                config['second_umi_whitelist'], config['second_umi_tag']
+            )
+            logger.info("Sampling second UMIs from %d whitelist entries", len(second_umi_whitelist))
         templates, mutations = run_sss(input_seqs=templates,
                                        ss_tag_error_model=ss_tag_model,
                                        second_umi_tag=config['second_umi_tag'],
+                                       second_umi_whitelist=second_umi_whitelist,
                                        recombination_rate=float(config['ss_tag_recomb_rate']),
                                        seed=seed)
 

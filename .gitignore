@@ -5,6 +5,7 @@ pcr_poc_work/
 .pcr*/
 projects/
 analysis_configs/
+umis/
 
 
 # Byte-code files

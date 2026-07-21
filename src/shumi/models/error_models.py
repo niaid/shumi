@@ -162,7 +162,7 @@ class TranscriptionErrorModel:
         logger.info("Transcription deletion rate: {}".format(self.deletion_rate))
         logger.info("Transcription deletion parameters: {}".format(self.deletion_length_model))
 
-    def do_rt_umi(self, seq: str, rtp: str) -> Tuple[str, str, dict, List]:
+    def do_rt_umi(self, seq: str, rtp: str, umi: str | None = None) -> Tuple[str, str, dict, List]:
 
         mutations = []
 
@@ -226,10 +226,10 @@ class TranscriptionErrorModel:
             mutations.append((position, 'insertion', bases))
             insertion_segments[position] = bases
 
-        primer, umi = sample_primer(rtp)
-        return umi, new_seq + primer, insertion_segments, mutations
+        primer, sampled_umi = sample_primer(rtp, umi.split("-") if umi is not None else None)
+        return sampled_umi, new_seq + primer, insertion_segments, mutations
 
-    def do_sss_umi(self, seq: str, sssfp: str) -> Tuple[str, str, dict, List]:
+    def do_sss_umi(self, seq: str, sssfp: str, umi: str | None = None) -> Tuple[str, str, dict, List]:
 
         mutations = []
 
@@ -293,8 +293,8 @@ class TranscriptionErrorModel:
             mutations.append((position, 'insertion', bases))
             insertion_segments[position] = bases
 
-        primer, umi = sample_primer(sssfp)
-        return umi, primer + new_seq, insertion_segments, mutations
+        primer, sampled_umi = sample_primer(sssfp, umi.split("-") if umi is not None else None)
+        return sampled_umi, primer + new_seq, insertion_segments, mutations
 
 
 # class PCRErrorModel(TranscriptionErrorModel):

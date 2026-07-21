@@ -32,8 +32,6 @@ conda create -n shumi-env \
   "samtools>=1.16" seqkit pbsim3 pbccs
 
 conda activate shumi-env
-git clone git@github.com:niaid/shumi.git
-cd shumi
 python -m pip install --no-deps -e .
 shumi --version
 ```
@@ -159,6 +157,24 @@ umi:
   ss_tag_error_rate: 4.95e-6
   ss_tag_recomb_rate: 0.0
 ```
+
+## UMI Whitelists
+
+To sample UMIs from an experimentally defined repertoire instead of generating
+them from the schema, provide a plain-text file with one UMI per line. Use
+`umi_whitelist` for the first tag and `second_umi_whitelist` for the second tag
+in `2umi` mode. Blank lines and `#` comments are ignored.
+
+```yaml
+umi:
+  umi_tag: GGCC[NNNN]AAGC
+  umi_whitelist: barcodes/umi1.txt
+  second_umi_tag: CAAG[NNNN]GATC
+  second_umi_whitelist: barcodes/umi2.txt
+```
+
+Whitelist UMIs are validated against their tag schema. For a schema with more
+than one separated variable UMI block, write the blocks joined by `-`.
 
 ## Configuration Files
 
@@ -325,6 +341,13 @@ pcr_history.h5
 Use `--seed` or `global.seed` to make stochastic stages reproducible. Use
 `--threads` or `global.threads` to control multiprocessing where supported.
 
+## Testing
+
+Run the test suite with:
+
+```bash
+python -m pytest
+```
 
 ## Citation
 

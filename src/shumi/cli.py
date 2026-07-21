@@ -311,6 +311,11 @@ def build_parser() -> argparse.ArgumentParser:
                       required=True,
                       help="First UMI tag or primer schema; supports IUPAC symbols, grouped "
                            "homopolymers like (N)3 or (R)2, and optional UMI blocks in [...]")
+    umi_p.add_argument("--umi-whitelist",
+                      type=str,
+                      metavar="path",
+                      required=False,
+                      help="File with one first-stage UMI per line to sample from")
     umi_p.add_argument("--fp",
                       type=str,
                       metavar="primer",
@@ -323,6 +328,11 @@ def build_parser() -> argparse.ArgumentParser:
                       required=False,
                       help="Second UMI tag or primer schema to use for 2umi mode; supports "
                            "IUPAC symbols, grouped homopolymers like (N)3 or (R)2, and optional UMI blocks in [...]")
+    umi_p.add_argument("--second-umi-whitelist",
+                      type=str,
+                      metavar="path",
+                      required=False,
+                      help="File with one second-stage UMI per line to sample from in 2umi mode")
     umi_p.add_argument("--n-templates",
                       type=int,
                       metavar="n",

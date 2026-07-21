@@ -58,12 +58,16 @@ umi:
 
   # --umi-tag (required): UMI tag or primer schema
   umi_tag: null
+  # --umi-whitelist (optional): file with one first-stage UMI per line
+  umi_whitelist: null
 
   # --fp (optional; default: ''): Forward PCR primer
   fp: ""
 
   # --second-umi-tag (optional; used for mode=2umi)
   second_umi_tag: null
+  # --second-umi-whitelist (optional; used for mode=2umi): one second-stage UMI per line
+  second_umi_whitelist: null
 
   # --n-templates (required)
   n_templates: null
