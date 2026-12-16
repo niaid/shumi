@@ -239,7 +239,7 @@ def downsample_ccs_reads(run_dir: Path, run_id: str, target_reads: int,
     with open(run_dir / f'{run_id}.ccs.bam', 'wb') as fout:
         subprocess.run(cmd, stdout=fout, check=True)
 
-    # Create CCS -> template mapping
+    # Create CCS -> molecule mapping
     mapping = create_ccs_template_mapping(sampled_ids, temp_dir, run_id)
 
     return list(sampled_ids), mapping, n_produced
@@ -418,6 +418,7 @@ def run_pbccs(args) -> Dict:
 
     run_dir = Path(output_dir).joinpath(f'{run_id}_pbccs')
     run_dir.mkdir(parents=True, exist_ok=True)
+    mapping_path = run_dir / f'{run_id}.ccs2molecule.txt'
 
     run_id = run_dir.name
     temp_dir = run_dir / f'{run_id}_tmp'
@@ -484,7 +485,7 @@ def run_pbccs(args) -> Dict:
         sampled_ids, mapping, gross_ccs_produced = downsample_ccs_reads(run_dir, run_id, reads, temp_dir, seed)
 
         # Write mapping file
-        with open(run_dir / f'{run_id}.ccs2template.txt', 'w') as f:
+        with open(mapping_path, 'w') as f:
             for ccs_id in sorted(sampled_ids):
                 f.write(f'{ccs_id}\t{mapping[ccs_id]}\n')
 

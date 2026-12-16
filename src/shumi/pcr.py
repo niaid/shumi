@@ -12,7 +12,7 @@ import numpy as np
 import multiprocessing as mp
 from tqdm import tqdm
 
-from .io.fasta import read_fasta, open_maybe_gzip
+from .io.fasta import read_fasta, open_maybe_gzip, replace_fasta_suffix
 from .pcr_history import PCRHistoryWriter
 from .io.matrix import load_mutation_matrix, text_matrix
 from .libs.seqlib import revcomp
@@ -1066,7 +1066,7 @@ def run_pcr(cfg):
 
     # Save PCR history to HDF5 if requested
     if cfg.get('save_history', True):
-        history_path = str(cfg['output_molecules']).replace('.fasta.gz', '.h5').replace('.fasta', '.h5')
+        history_path = replace_fasta_suffix(cfg['output_molecules'], '.h5')
         logger.info(f"Saving PCR history to {history_path}...")
 
         with PCRHistoryWriter(history_path) as writer:

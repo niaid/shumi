@@ -12,6 +12,17 @@ DNA_INPUT_BASES = set("ACGTU")
 DNA_ALIGNMENT_CHARS = DNA_INPUT_BASES | {"-"}
 
 
+def replace_fasta_suffix(path: str | Path, suffix: str) -> Path:
+    """Replace .fa[.gz] or .fasta[.gz], or append the suffix for other names."""
+    path = Path(path)
+    name = path.name
+    for fasta_suffix in ('.fasta.gz', '.fa.gz', '.fasta', '.fa'):
+        if name.lower().endswith(fasta_suffix):
+            name = name[:-len(fasta_suffix)]
+            break
+    return path.with_name(name + suffix)
+
+
 def open_maybe_gzip(path: str | Path, mode: str = "wt") -> TextIO:
     """
     Open a file that may be gzipped based on its extension.

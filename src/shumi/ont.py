@@ -104,7 +104,7 @@ def run_pbsim_ont(input_fasta: Path, output_prefix: Path, pbsim_model: Path,
 def process_ont_reads(run_dir: Path, run_id: str, templates: List[Strand],
                       output_fastq: Path) -> Dict[str, str]:
     """
-    Process ONT reads: downsample and create read-to-template mapping.
+    Process ONT reads and create a read-to-molecule mapping.
 
     Args:
         run_dir: Directory with pbsim output
@@ -114,7 +114,7 @@ def process_ont_reads(run_dir: Path, run_id: str, templates: List[Strand],
         seed: Random seed
 
     Returns:
-        Dictionary mapping read IDs to template names
+        Dictionary mapping read IDs to PCR molecule names
     """
 
     cmd_rename = [
@@ -241,7 +241,7 @@ def run_ont(args) -> Dict:
     read_mapping = process_ont_reads(run_dir, run_id, templates, output_fastq)
 
     # Write mapping file
-    with open(run_dir / f'{run_id}_ont2molecule.txt', 'w') as f:
+    with open(run_dir / f'{run_id}.ont2molecule.txt', 'w') as f:
         for read_id in read_mapping.keys():
             f.write(f'{read_id}\t{read_mapping[read_id]}\n')
 

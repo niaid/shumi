@@ -8,7 +8,7 @@ from typing import List, Dict, Optional, Any, Tuple
 from pathlib import Path
 from collections import Counter
 
-from .io.fasta import write_population_fasta, read_input_dna_fasta
+from .io.fasta import write_population_fasta, read_input_dna_fasta, replace_fasta_suffix
 from .models.population import ClonalPopulation, RandomDirichletPopulation, Population, HaplotypeMutation
 from .libs.seqlib import BASES
 from .util.shumi_logging import generate_seed
@@ -494,7 +494,7 @@ def run_populate(cfg: Dict[str, Any]) -> Population:
     # Write abundances
     abundances_path = cfg['output_abundances']
     if not abundances_path:
-        abundances_path = cfg['output'] + ".abundances.tsv"
+        abundances_path = replace_fasta_suffix(output_path, '.abundances.tsv')
 
     logger.debug(f"Writing abundances TSV: {abundances_path}")
     write_population_abundances_tsv(
@@ -505,7 +505,7 @@ def run_populate(cfg: Dict[str, Any]) -> Population:
 
     # Write mutations (if any)
     if mutations:
-        mutations_path = str(output_path) + '.mutations.tsv'
+        mutations_path = replace_fasta_suffix(output_path, '.mutations.tsv')
         logger.debug(f"Writing mutations TSV: {mutations_path}")
         write_population_mutations_tsv(mutations, mutations_path)
     else:

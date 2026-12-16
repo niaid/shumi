@@ -179,10 +179,9 @@ def run_generic(args) -> Dict[str, Any]:
         for index, template in enumerate(selected, start=1):
             mutated_sequence = _mutate_sequence(template.sequence, error_rate, mutation_model)
             read_id = f"read_{index}"
-            read_name = f"{read_id}_template={template.name}"
 
-            fastq_handle.write(f"@{read_name}\n{mutated_sequence}\n+\n{qv_char * len(mutated_sequence)}\n")
-            fasta_handle.write(f">{read_name}\n{mutated_sequence}\n")
+            fastq_handle.write(f"@{read_id}\n{mutated_sequence}\n+\n{qv_char * len(mutated_sequence)}\n")
+            fasta_handle.write(f">{read_id}\n{mutated_sequence}\n")
             read_template_counts[template_to_parent[template.name]] += 1
 
     mapping_path = run_dir / f"{run_id}.genericseq2molecule.txt"

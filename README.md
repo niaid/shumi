@@ -212,17 +212,8 @@ genericseq:
   error_rate: 0.01
 ```
 
-Output-path interpolation is supported for string fields:
-
-```yaml
-pcr:
-  input_templates: "{umi.output_templates}"
-  output_molecules: "{out_dir}/{run_id}.pcr_molecules.fasta"
-
-genericseq:
-  input_molecules: "{pcr.output_molecules}"
-  output_fastq: "{out_dir}/{run_id}.genericseq.fastq.gz"
-```
+See the [output reference](docs/outputs.md#file-names-and-locations) for filename
+defaults and output-path interpolation.
 
 ## Stage Examples
 
@@ -297,44 +288,14 @@ shumi ont \
 
 ## Outputs
 
-Output names depend on `out_dir`, `run_id`, and any explicit paths in the config
-or command line. A full run typically produces:
+A full run produces population and UMI-template FASTA files, abundance and
+mutation tables, sampled PCR molecules and their HDF5 histories, sequencing
+reads and source mappings for enabled simulators, summary plots, and a template
+summary CSV.
 
-- input molecule population FASTA and abundance TSV
-- UMI-tagged template FASTA and mutation TSV
-- optional two-UMI template FASTA and mutation TSV
-- sampled post-PCR molecule FASTA
-- optional PCR history HDF5 file
-- sequencing FASTQ/FASTA outputs for enabled sequencing stages
-- sequencing read-to-molecule mapping files
-- PCR and sequencing summary visualizations
-- a template summary CSV with PCR and read representation
-
-PCR molecule names include lineage metadata:
-
-```text
-mol_1_template=<template_id>_copies=<n>_muts=<n>_recomb=<bool>_revcomp=<bool>
-```
-
-PCR history HDF5 files store enough structure to reconstruct sampled PCR
-molecules and inspect their lineages:
-
-```text
-pcr_history.h5
-  templates/
-    ids
-    sequences
-
-  molecules/
-    mol_<n>/
-      attrs: parent_template_id, copy_count, total_mutations
-      segments
-      events/
-        seg_<n>/
-          substitutions
-          deletions
-          insertions
-```
+The [shUMI outputs reference](docs/outputs.md) describes filenames, file formats,
+metadata fields, and how outputs connect across stages. It includes the
+[PCR history HDF5 layout, field definitions, and reading example](docs/outputs.md#pcr-history-hdf5).
 
 ## Reproducibility
 

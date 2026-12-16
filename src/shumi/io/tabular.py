@@ -100,14 +100,17 @@ def parse_abundances(fp):
 
 def export_template_csv(pcr_metadata, template_representation=None, pbccs_read_counts=None, ont_read_counts=None,
                         genericseq_read_counts=None, output_path=None, run_id="run"):
-    """Export per-template data to CSV"""
+    """Export all PCR templates, including those lost during downsampling."""
 
     # Get all templates from PCR metadata
     pcr_full_counts = pcr_metadata['metadata_full']['template_counts']
     pcr_sampled_counts = pcr_metadata['metadata_output']['template_counts']
 
-    # Create set of all templates
+    # Per-cycle counts include every input template, even when its count is zero.
+    template_representation = template_representation or {}
     all_templates = set(pcr_full_counts.keys()) | set(pcr_sampled_counts.keys())
+    for counts in template_representation.values():
+        all_templates.update(counts)
 
     # Set output path
     if output_path is None:
@@ -133,7 +136,8 @@ def export_template_csv(pcr_metadata, template_representation=None, pbccs_read_c
                 'genericseq_reads': genericseq_read_counts.get(template, 0) if genericseq_read_counts else 'NA',
             }
 
-            row.update({cycle: template_representation[cycle][template] for cycle in template_representation})
+            row.update({cycle: counts.get(template, 0)
+                        for cycle, counts in template_representation.items()})
 
             writer.writerow(row)
 

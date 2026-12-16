@@ -3,7 +3,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .io.fasta import read_fasta, write_fasta
+from .io.fasta import read_fasta, write_fasta, replace_fasta_suffix
 from .io.tabular import parse_abundances, write_mutations
 from .models.strands import Strand
 from .models.error_models import TranscriptionErrorModel
@@ -340,8 +340,8 @@ def run_synthesis(config):
                                   seed=seed)
 
     logger.info("Finished first UMI tagging; saving output files...")
-    write_fasta(f'{output_templates}.umi.fasta', templates)
-    write_mutations(f'{output_templates}.umi.mutations.tsv', mutations)
+    write_fasta(replace_fasta_suffix(output_templates, '.umi.fasta'), templates)
+    write_mutations(replace_fasta_suffix(output_templates, '.umi.mutations.tsv'), mutations)
     logger.info("...done")
 
     if config['fp']:
@@ -382,8 +382,8 @@ def run_synthesis(config):
                                        seed=seed)
 
         logger.info("Finished second UMI tagging; saving output files...")
-        write_fasta(f'{output_templates}.2umi.fasta', templates)
-        write_mutations(f'{output_templates}.2umi.mutations.tsv', mutations)
+        write_fasta(replace_fasta_suffix(output_templates, '.2umi.fasta'), templates)
+        write_mutations(replace_fasta_suffix(output_templates, '.2umi.mutations.tsv'), mutations)
         logger.info("...done")
 
     logger.info("Writing output templates: %s", output_templates)
